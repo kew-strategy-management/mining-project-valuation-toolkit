@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mining Project Valuation Toolkit</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f7;color:#112338;margin:0;font:17px/1.55 system-ui}header,footer{background:#0d2035;color:white}main,header div,footer div{margin:auto;max-width:950px;padding:clamp(18px,4vw,42px)}h1,h2{line-height:1.13;margin:.55em 0}h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.04em}small{font-weight:700;letter-spacing:.11em;color:#ffd299}a{color:#126052}footer a{color:white}section,article,fieldset{border:1px solid #d5dfeb;border-radius:12px;padding:20px;margin:0 0 16px;background:white;min-width:0}button,input,select,textarea{font:inherit;max-width:100%;padding:10px;border:1px solid #91a1ad;border-radius:6px;background:white;color:inherit}button{cursor:pointer;background:#09594f;color:white;border:none;margin:4px 5px 8px 0}button:hover{background:#103d50}textarea{width:100%}label{display:block;margin:8px 0}legend,b,strong{font-weight:700}legend{background:#112d47;color:white;padding:6px 12px;border-radius:5px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}output{display:block;background:#dff2ec;padding:18px;border-radius:10px;margin:15px 0}summary{cursor:pointer;font-weight:bold}p{margin:10px 0}input[type=checkbox],input[type=radio]{accent-color:#09594f;width:19px;height:19px;vertical-align:middle}a{overflow-wrap:anywhere}@media print{button{display:none}section,article,fieldset{break-inside:avoid}body{font-size:12px}main,header div{padding:8px}header,footer,footer a,legend{color:black}}
+</style><header><div><small>K.E.W STRATEGY MANAGEMENT</small><h1>Mining Project Valuation Toolkit</h1>Calculate NPV, check IRR and compare discount rates for a mine with annual cash flows.</div></header><main>
+<section><h2>Annual project cash flows</h2>
+<p>Enter net project cash flows in USD millions. Start with the investment at year 0. Include tax, sustaining capital, changes in working capital and closure costs in the relevant years.</p>
+<label>Cash flows, separated by commas (decimal point)<textarea id="flow" rows="2">-100, 25, 35, 40, 45, 35, -10</textarea></label>
+<label>Annual discount rate (%) <input type="number" id="rate" value="8" min="0" max="100" step="any"></label>
+<button id="sample">Restore fictional example</button><button onclick="print()">Print / PDF</button>
+<output id="result" aria-live="polite"></output>
+<div id="results"></div></section>
+<section><h2>How to read the example</h2><p>The final USD 10 million outflow represents rehabilitation. Removing it raises NPV by its discounted value. Change the last entry to zero and compare. Repeated changes in cash flow sign can produce multiple internal rates of return, so the tool withholds IRR for this example.</p>
+<p>For a conventional test, try −100, 60, 60 using an ordinary minus sign. At 10%, NPV is USD 4.13 million and IRR is about 13.07%.</p>
+<details open><summary>Method and limits</summary><p>NPV = Σ CF(t) / (1 + r)ᵗ from year 0. IRR sets NPV to zero. Bisection covers −99% to 10,000% for an initial outflow followed by non-negative amounts and at least one inflow. The sensitivity table changes the discount rate only. It keeps annual cash flows fixed.</p><p>Use nominal rates with nominal flows or real rates with real flows. Inputs are annual, unlevered and end-of-year after year 0. This educational model does not estimate reserves, derive metal prices or assess investment suitability.</p></details>
+<a href="https://support.microsoft.com/en-us/excel/functions/npv-function">Excel NPV timing convention</a></section>
+<script>
+const el=id=>document.getElementById(id),fmt=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function calc(){
+let a=el('flow').value.trim().replaceAll('−','-').split(/,|;|\n/),f=a.map(Number),r=el('rate').valueAsNumber/100,o=el('result'),z=el('results');z.innerHTML='';
+if(f.length<2||f.length>101||a.some(x=>!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(x.trim()))||f.some(x=>Math.abs(x)>1e9)||!(r>=0&&r<=1)){o.textContent='Check inputs. Use 2–101 numbers, no blank entries, and a rate from 0 to 100%.';return}
+let npv=d=>f.reduce((v,x,i)=>v+x/(1+d)**i,0),irr='not shown for this cash flow pattern',lo=-.99,hi=100;
+if(f[0]<0&&f.slice(1).every(x=>x>=0)&&f.some(x=>x>0)){
+irr='outside search range';if(npv(lo)>=0&&npv(hi)<=0){for(let j=0;j<120;j++){let mid=(lo+hi)/2;if(npv(mid)>0)lo=mid;else hi=mid}irr=fmt(100*(lo+hi)/2)+'%'}}
+o.textContent='NPV  USD '+fmt(npv(r))+' million   •   IRR  '+irr;
+z.innerHTML='<h2>Discount rate sensitivity</h2><table><tr><th>Rate</th><th>NPV (USD m)</th></tr>'+[r-.02,r,r+.02].filter(d=>d>=0).map(d=>'<tr><td>'+fmt(d*100)+'%</td><td>'+fmt(npv(d))+'</td></tr>').join('')+'</table><h2>Discounted cash flows</h2><table><tr><th>Year</th><th>Net (USD m)</th><th>PV (USD m)</th></tr>'+f.map((x,i)=>'<tr><td>'+i+'</td><td>'+fmt(x)+'</td><td>'+fmt(x/(1+r)**i)+'</td></tr>').join('')+'</table>'}
+for(const id of ['flow','rate'])el(id).oninput=calc;el('sample').onclick=()=>{el('flow').value=el('flow').defaultValue;el('rate').value=8;calc()};calc()
+</script>
+
+</main><footer><div>K.E.W Strategy Management · <a href="https://www.kew-strategy-management.com/en/insight-npv-irr-mining-project-valuation">Further reading</a></div></footer></html>
